@@ -133,6 +133,11 @@
     }
     .icon-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     #copyIconMsg { font-size: 12px; opacity: 0.88; }
+    .notes-box { margin: 12px 0 16px; padding: 12px 14px; border-radius: 10px; background: rgba(10, 24, 44, 0.72); border: 1px solid rgba(114, 203, 230, 0.32); font-size: 13px; line-height: 1.45; }
+    .notes-box .notes-head { font-weight: 700; color: #72cbe6; margin-bottom: 6px; }
+    .notes-box .notes-ver { font-weight: 600; margin: 6px 0 3px; }
+    .notes-box ul { margin: 0 0 4px 18px; padding: 0; }
+    .notes-box li { margin: 2px 0; }
   </style>
 </head>
 <body>
@@ -146,6 +151,7 @@
     </div>
 
     <div id="statusBox" class="banner">Select your <code>Gatehouse_4.6.1</code> folder once to check and apply updates.</div>
+    <div id="releaseNotesBox" class="notes-box" style="display:none;"></div>
 
     <div class="meta">
       <div class="stat"><div class="k">Target Folder</div><div class="v" id="folderVal">Not selected</div></div>
@@ -213,16 +219,9 @@ trap 'printf "%s\n" "Gatehouse setup failed. No existing launcher was replaced."
 app="$scratch/Gatehouse.app"
 /bin/cat &gt; "$scratch/launcher.applescript" &lt;&lt;'GATEHOUSE_APPLESCRIPT'
 on run
-    set entryPath to do shell script "/bin/cat " &amp; quoted form of (POSIX path of (path to resource "gatehouse-index-path")) without altering line endings
-    set quotedPath to quoted form of entryPath
+    set launchScript to POSIX path of (path to resource "launch.sh")
     try
-        do shell script "/usr/bin/test -f " &amp; quotedPath
-    on error
-        display dialog "Gatehouse could not locate its index.html. If you moved your game folder, recreate this launcher using the updater." buttons {"OK"} default button "OK"
-        return
-    end try
-    try
-        do shell script "if /usr/bin/open -b com.google.Chrome " &amp; quotedPath &amp; " 2&gt;/dev/null; then :; elif /usr/bin/open -b com.microsoft.edgemac " &amp; quotedPath &amp; " 2&gt;/dev/null; then :; else /usr/bin/open " &amp; quotedPath &amp; "; fi"
+        do shell script "/bin/bash " &amp; quoted form of launchScript
     on error
         display dialog "Gatehouse could not open your browser. Check your browser installation or contact your Mac administrator." buttons {"OK"} default button "OK"
     end try
@@ -230,8 +229,85 @@ end run
 GATEHOUSE_APPLESCRIPT
 /usr/bin/osacompile -o "$app" "$scratch/launcher.applescript"
 resources="$app/Contents/Resources"
-/usr/bin/test -d "$resources"
+[[ -d "$resources" ]]
 /usr/bin/printf '%s' "$entry" &gt; "$resources/gatehouse-index-path"
+/bin/cat &gt; "$resources/launch.sh" &lt;&lt;'GATEHOUSE_LAUNCH'
+#!/bin/bash
+set -euo pipefail
+RES_DIR="$(cd "$(dirname "$0")" &amp;&amp; pwd)"
+ENTRY="$(/bin/cat "$RES_DIR/gatehouse-index-path")"
+if [[ ! -f "$ENTRY" ]]; then
+  /usr/bin/osascript -e 'display dialog "Gatehouse could not locate its index.html. If you moved your game folder, recreate this launcher using the updater." buttons {"OK"} default button "OK"'
+  exit 0
+fi
+FILE_URL="$(/usr/bin/ruby -e 'puts "file://" + ARGV[0].gsub(%r{[^A-Za-z0-9_.~,()+:@=/-]}) { |m| m.bytes.map { |b| format("%%%02X", b) }.join }' -- "$ENTRY")"
+if /usr/bin/pgrep -fq "Google Chrome.app/Contents/MacOS/Google Chrome"; then
+  FOUND="$(/usr/bin/osascript - "$FILE_URL" &lt;&lt;'OSA' 2&gt;/dev/null || true
+on run argv
+  set targetUrl to item 1 of argv
+  tell application "Google Chrome"
+    repeat with w in windows
+      set ti to 0
+      repeat with t in tabs of w
+        set ti to ti + 1
+        try
+          if (URL of t as text) starts with targetUrl then
+            set active tab index of w to ti
+            try
+              set minimized of w to false
+            end try
+            activate
+            set index of w to 1
+            return "FOUND"
+          end if
+        end try
+      end repeat
+    end repeat
+  end tell
+  return "NO"
+end run
+OSA
+)"
+  if [[ "$FOUND" == "FOUND" ]]; then exit 0; fi
+fi
+if /usr/bin/pgrep -fq "Microsoft Edge.app/Contents/MacOS/Microsoft Edge"; then
+  FOUND="$(/usr/bin/osascript - "$FILE_URL" &lt;&lt;'OSA' 2&gt;/dev/null || true
+on run argv
+  set targetUrl to item 1 of argv
+  tell application "Microsoft Edge"
+    repeat with w in windows
+      set ti to 0
+      repeat with t in tabs of w
+        set ti to ti + 1
+        try
+          if (URL of t as text) starts with targetUrl then
+            set active tab index of w to ti
+            try
+              set minimized of w to false
+            end try
+            activate
+            set index of w to 1
+            return "FOUND"
+          end if
+        end try
+      end repeat
+    end repeat
+  end tell
+  return "NO"
+end run
+OSA
+)"
+  if [[ "$FOUND" == "FOUND" ]]; then exit 0; fi
+fi
+if /usr/bin/open -n -b com.google.Chrome --args --app="$FILE_URL" 2&gt;/dev/null; then
+  exit 0
+elif /usr/bin/open -n -b com.microsoft.edgemac --args --app="$FILE_URL" 2&gt;/dev/null; then
+  exit 0
+else
+  /usr/bin/open "$ENTRY"
+fi
+GATEHOUSE_LAUNCH
+/bin/chmod 644 "$resources/launch.sh"
 /usr/bin/curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 45 \
   'https://ygomez-lgtm.github.io/gatehouse-mac/Gatehouse-Icon-256.png' -o "$scratch/icon.png"
 /bin/mkdir "$scratch/Gatehouse.iconset"
@@ -241,9 +317,11 @@ for size in 16 32 128 256 512; do
   /usr/bin/sips -s format png -z "$double" "$double" "$scratch/icon.png" --out "$scratch/Gatehouse.iconset/icon_${size}x${size}@2x.png" &gt;/dev/null
 done
 /usr/bin/iconutil -c icns "$scratch/Gatehouse.iconset" -o "$resources/applet.icns"
+/bin/rm -f "$resources/Assets.car"
+/usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "$app/Contents/Info.plist" 2&gt;/dev/null || true
 /usr/bin/plutil -lint "$app/Contents/Info.plist" &gt;/dev/null
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$app/Contents/Info.plist")" == applet.icns || "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$app/Contents/Info.plist")" == applet ]]
-[[ -x "$app/Contents/MacOS/applet" &amp;&amp; -s "$resources/Scripts/main.scpt" &amp;&amp; -s "$resources/gatehouse-index-path" &amp;&amp; -s "$resources/applet.icns" ]]
+[[ -x "$app/Contents/MacOS/applet" &amp;&amp; -s "$resources/Scripts/main.scpt" &amp;&amp; -s "$resources/gatehouse-index-path" &amp;&amp; -s "$resources/launch.sh" &amp;&amp; -s "$resources/applet.icns" ]]
 /usr/bin/iconutil -c iconset "$resources/applet.icns" -o "$scratch/Verified.iconset"
 [[ -s "$scratch/Verified.iconset/icon_256x256.png" ]]
 /usr/bin/codesign --force --sign - "$app"
@@ -294,6 +372,7 @@ GATEHOUSE_INSTALL</pre>
         browserWarn: document.getElementById("browserWarn"),
         copyBtn: document.getElementById("copyBtn"),
         statusBox: document.getElementById("statusBox"),
+        releaseNotesBox: document.getElementById("releaseNotesBox"),
         folderVal: document.getElementById("folderVal"),
         seqVal: document.getElementById("seqVal"),
         updateBtn: document.getElementById("updateBtn"),
@@ -307,6 +386,59 @@ GATEHOUSE_INSTALL</pre>
       function setStatus(msg, cls = "") {
         el.statusBox.className = "banner" + (cls ? " " + cls : "");
         el.statusBox.textContent = msg;
+      }
+
+      let releaseNotesCache = undefined;
+      async function fetchReleaseNotes() {
+        if (releaseNotesCache !== undefined) return releaseNotesCache;
+        try {
+          const r = await fetch(FEED_ORIGIN + "/updates/v3/notes.json", { cache: "no-store" });
+          if (!r.ok) { releaseNotesCache = null; return null; }
+          const data = await r.json();
+          releaseNotesCache = (data && typeof data === "object" && !Array.isArray(data)) ? data : null;
+          return releaseNotesCache;
+        } catch (_) {
+          releaseNotesCache = null;
+          return null;
+        }
+      }
+
+      function maxNoteSeq(notes) {
+        if (!notes || typeof notes !== "object") return 0;
+        const nums = Object.keys(notes).map(Number).filter(n => Number.isInteger(n) && n > 0);
+        return nums.length ? Math.max(...nums) : 0;
+      }
+
+      function renderReleaseNotes(notes, fromSeq, toSeq, headingText) {
+        if (!el.releaseNotesBox) return;
+        el.releaseNotesBox.textContent = "";
+        if (!notes || typeof notes !== "object") { el.releaseNotesBox.style.display = "none"; return; }
+        const seqs = Object.keys(notes).map(Number).filter(n => Number.isInteger(n) && n >= fromSeq && n <= toSeq).sort((a, b) => a - b);
+        if (!seqs.length) { el.releaseNotesBox.style.display = "none"; return; }
+        const head = document.createElement("div");
+        head.className = "notes-head";
+        head.textContent = headingText;
+        el.releaseNotesBox.appendChild(head);
+        for (const seq of seqs) {
+          const entry = notes[String(seq)];
+          if (!entry || typeof entry !== "object") continue;
+          const ver = document.createElement("div");
+          ver.className = "notes-ver";
+          const vLabel = (typeof entry.version === "string" && entry.version) ? entry.version : ("Sequence " + seq);
+          ver.textContent = vLabel + (typeof entry.title === "string" && entry.title ? " â€” " + entry.title : "");
+          el.releaseNotesBox.appendChild(ver);
+          if (Array.isArray(entry.highlights) && entry.highlights.length) {
+            const ul = document.createElement("ul");
+            for (const item of entry.highlights.slice(0, 8)) {
+              if (typeof item !== "string" || !item.trim()) continue;
+              const li = document.createElement("li");
+              li.textContent = item.trim();
+              ul.appendChild(li);
+            }
+            if (ul.childElementCount) el.releaseNotesBox.appendChild(ul);
+          }
+        }
+        el.releaseNotesBox.style.display = el.releaseNotesBox.childElementCount > 1 ? "block" : "none";
       }
 
       function addLog(msg) {
@@ -567,6 +699,8 @@ GATEHOUSE_INSTALL</pre>
           addLog("Current local state: Sequence " + state.sequence);
 
           let appliedCount = 0;
+          const startSeq = state.sequence;
+          const notesMap = await fetchReleaseNotes();
 
           while (true) {
             const nextSeq = state.sequence + 1;
@@ -579,11 +713,16 @@ GATEHOUSE_INSTALL</pre>
               if (appliedCount === 0) {
                 setStatus("Gatehouse is already up to date (Sequence " + state.sequence + ").", "ok");
                 addLog("No newer release published after Sequence " + state.sequence + ".");
+                renderReleaseNotes(notesMap, state.sequence, state.sequence, "Currently installed:");
               } else {
                 setStatus("Update complete! Gatehouse is now on Sequence " + state.sequence + ". You can close this tab and play.", "ok");
                 addLog("Applied " + appliedCount + " update(s). Latest installed: Sequence " + state.sequence + ".");
+                renderReleaseNotes(notesMap, startSeq + 1, state.sequence, "Installed in this update:");
               }
               break;
+            }
+            if (notesMap && mResp.ok) {
+              renderReleaseNotes(notesMap, startSeq + 1, Math.max(nextSeq, maxNoteSeq(notesMap)), "What's in this update:");
             }
             if (!mResp.ok) {
               throw new Error("Feed returned HTTP " + mResp.status + " for Sequence " + nextSeq);
@@ -723,6 +862,10 @@ GATEHOUSE_INSTALL</pre>
       }
 
       async function init() {
+        fetchReleaseNotes().then(notes => {
+          const latest = maxNoteSeq(notes);
+          if (latest > 0) renderReleaseNotes(notes, latest, latest, "What's in the latest update:");
+        }).catch(() => {});
         if (!("showDirectoryPicker" in window)) {
           el.browserWarn.style.display = "block";
           el.pickBtn.disabled = true;
