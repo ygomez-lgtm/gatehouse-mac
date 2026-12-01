@@ -142,14 +142,6 @@
 </head>
 <body>
   <main class="card">
-    <section id="desktop-v2" aria-labelledby="desktop-v2-title" style="border:1px solid currentColor;border-radius:12px;padding:14px 16px;margin:0 0 22px">
-      <h2 id="desktop-v2-title" style="margin:0 0 8px;font-size:1.25rem">Gatehouse Desktop 2.0</h2>
-      <ol style="padding-inline-start:1.5rem;line-height:1.55">
-        <li><a href="https://drive.google.com/file/d/1KUlGqaZoSVkituQZ-gJf1YCAx-Kx8UUa/view">Download Gatehouse Desktop 2.0 ZIP</a> (4.85 GB). Back up your progress first, then unzip 2.0 into a new folder.</li>
-        <li><a href="./mac-button-v2.html" download="Set Up Gatehouse 2.0 Mac Button.html">Download Mac button setup</a> (optional). Open this small HTML file after unzipping 2.0 and follow its one-time Terminal setup. This is not a downloaded .command file. Use only if your school allows Terminal and locally created apps. School-managed Mac testing is pending.</li>
-      </ol>
-      <p style="margin:0">Already have 2.0? You only need the Mac setup file. The legacy updater and icon tools below are for Gatehouse 1.x.</p>
-    </section>
     <h1>Gatehouse Mac Updater</h1>
     <p class="sub">Verifies signed releases from <code>gatehouse-feed</code> and patches your local <code>Gatehouse_4.6.1</code> folder directly.</p>
 
@@ -172,6 +164,17 @@
     </div>
 
     <pre id="log">Ready.</pre>
+
+    <section id="desktop-v2" aria-labelledby="desktop-v2-title" style="border:1px solid currentColor;border-radius:12px;padding:14px 16px;margin:18px 0 22px">
+      <h2 id="desktop-v2-title" style="margin:0 0 8px;font-size:1.25rem">Gatehouse Desktop 2.0</h2>
+      <p>Installing 2.0? Follow the steps below. You don’t need to select a folder in the 1.x updater above.</p>
+      <ol style="padding-inline-start:1.5rem;line-height:1.55">
+        <li><a href="https://drive.google.com/file/d/1KUlGqaZoSVkituQZ-gJf1YCAx-Kx8UUa/view">Download the Gatehouse Desktop 2.0 ZIP</a> (4.85 GB) and unzip it into a new folder. Leave your older copy in place for now.</li>
+        <li><a href="./mac-button-v2.html">Open the Mac button setup instructions</a>. Click <strong>Copy Setup</strong>, paste once into Terminal, and press Return. Select the extracted Gatehouse folder when prompted, then open <strong>Gatehouse 2.0.app</strong> on your Desktop. You don’t need to locate or open index.html. Use this option only where your school allows Terminal and locally created apps; school-managed Mac testing is pending. <a href="./mac-button-v2.html" download="Set Up Gatehouse 2.0 Mac Button.html">Download the setup page instead</a>.</li>
+        <li>Before switching, export a progress backup from your older copy if you haven’t already. Import it in 2.0 and check that your progress is there. Only then remove the old Gatehouse folder and its shortcut if you no longer need them. Keep the backup.</li>
+      </ol>
+      <p style="margin:0">Already installed 2.0? Skip to step 2. The older desktop icon builder below is for Gatehouse 1.x only.</p>
+    </section>
 
     <details id="iconCard" class="icon-card">
       <summary>Create Mac Desktop Icon (Optional)</summary>
