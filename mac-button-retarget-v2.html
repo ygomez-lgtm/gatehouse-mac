@@ -1,37 +1,7 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Retarget your working Gatehouse button</title>
-<style>body{font:17px/1.6 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem}textarea{width:100%;height:12rem}button{font:inherit;padding:.6rem 1rem}</style>
-<h1>Keep your working Gatehouse button</h1>
-<p>This Mac test copies the original <strong>Gatehouse.app</strong> from your Desktop, keeps its icon and launcher, and changes the game's path in the copy only. It does not change the old button, your game files, or saves.</p>
-<ol><li>Keep the original Gatehouse.app on the Desktop, and close its Gatehouse window.</li><li>Click <strong>Copy Setup</strong>, paste once into Terminal, and press Return. Use only where Terminal and locally created apps are permitted.</li><li>Choose the extracted Gatehouse 2.0 folder that contains App.</li><li>Open the <strong>Gatehouse 2.0 Retarget Test.app</strong> copy on your Desktop. Confirm that the existing icon artwork is intact, the app opens 2.0, and clicking the copy again behaves like your original. Drag the tested copy to the Dock if you want it pinned there.</li></ol>
-<button id="copy" type="button">Copy Setup</button> <span id="status" role="status"></span>
-<details id="manual"><summary>Show setup text</summary><textarea aria-label="Setup text" id="setup" readonly>/bin/bash &lt;&lt;&#39;GATEHOUSE_RETARGET&#39;
-set -euo pipefail
-old=&quot;$HOME/Desktop/Gatehouse.app&quot;
-dest=&quot;$HOME/Desktop/Gatehouse 2.0 Retarget Test.app&quot;
-field=&quot;Contents/Resources/gatehouse-index-path&quot;
-[[ -d &quot;$old&quot; &amp;&amp; ! -L &quot;$old&quot; &amp;&amp; -f &quot;$old/$field&quot; &amp;&amp; ! -L &quot;$old/$field&quot; ]] || { printf &#39;%s\n&#39; &#39;Keep the working Gatehouse.app on your Desktop first. Nothing was changed.&#39;; exit 1; }
-[[ ! -e &quot;$dest&quot; &amp;&amp; ! -L &quot;$dest&quot; ]] || { printf &#39;%s\n&#39; &#39;A retarget test button already exists. Nothing was changed.&#39;; exit 1; }
-/usr/bin/codesign --verify --strict &quot;$old&quot; || { printf &#39;%s\n&#39; &#39;The existing button did not pass its signature check. Nothing was changed.&#39;; exit 1; }
-if ! choice=&quot;$(/usr/bin/osascript -e &#39;POSIX path of (choose folder with prompt &quot;Select the extracted Gatehouse 2.0 folder containing App.&quot;)&#39;)&quot;; then exit 1; fi
-choice=&quot;$(cd -P -- &quot;$choice&quot; &amp;&amp; /bin/pwd -P)&quot;
-[[ -f &quot;$choice/00_Gatehouse_v2.0.txt&quot; &amp;&amp; -f &quot;$choice/App/index.html&quot; ]] || { printf &#39;%s\n&#39; &#39;That is not the extracted Gatehouse 2.0 folder. Nothing was changed.&#39;; exit 1; }
-case &quot;$choice&quot; in *$&#39;\n&#39;*|*$&#39;\r&#39;*) exit 1;; esac
-scratch=&quot;$(/usr/bin/mktemp -d &quot;$HOME/.gatehouse-retarget.XXXXXXXX&quot;)&quot;
-cleanup() { case &quot;$scratch&quot; in &quot;$HOME&quot;/.gatehouse-retarget.????????) /bin/rm -rf -- &quot;$scratch&quot;;; esac; }
-trap cleanup EXIT
-app=&quot;$scratch/Gatehouse.app&quot;
-/usr/bin/ditto &quot;$old&quot; &quot;$app&quot;
-[[ ! -L &quot;$app/Contents&quot; &amp;&amp; ! -L &quot;$app/Contents/Resources&quot; &amp;&amp; ! -L &quot;$app/$field&quot; ]]
-/usr/bin/printf &#39;%s&#39; &quot;$choice/App/index.html&quot; &gt; &quot;$app/$field&quot;
-/usr/bin/codesign --force --sign - &quot;$app&quot;
-/usr/bin/codesign --verify --strict &quot;$app&quot;
-/usr/bin/ruby -rfiddle -e &#39;
-  rename = Fiddle::Function.new(Fiddle::Handle::DEFAULT[&quot;renamex_np&quot;],
-    [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT], Fiddle::TYPE_INT)
-  abort &quot;Could not install without overwriting. The old button is unchanged.&quot; if rename.call(ARGV.fetch(0), ARGV.fetch(1), 4) != 0
-&#39; -- &quot;$app&quot; &quot;$dest&quot;
-printf &#39;Created %s. The original button is unchanged.\n&#39; &quot;$dest&quot;
-GATEHOUSE_RETARGET
-</textarea></details>
-<script>const g=id=>document.getElementById(id);g('copy').onclick=async()=>{try{await navigator.clipboard.writeText(g('setup').value);g('status').textContent='Copied.'}catch{g('manual').open=true;g('setup').select();g('status').textContent='Press Command+C to copy the selected text.'}};</script></html>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gatehouse Mac button setup</title>
+<style>body{background:#111a26;color:#f2f5f8;font:17px/1.55 system-ui,sans-serif;margin:2rem auto;padding:0 1.25rem;max-width:43rem}a{color:#abe0fa}</style>
+<main><h1>Gatehouse Mac button setup</h1>
+<p>Mac button setup is temporarily paused while the instructions are updated. If your existing button works, leave it as is.</p>
+<p><a href="./index.html#desktop-v2-title">Back to the Gatehouse Desktop download</a></p></main></html>
